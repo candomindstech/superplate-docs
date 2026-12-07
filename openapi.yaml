@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: Superplate Cloud API
+  version: 0.1.0
+  description: |
+    Contract between the device (`superplate-firmware`) and the server
+    (`superplate-cloud`). The device sends a photo and a weight; the server
+    names the food, computes the macros and logs them.
+
+    Status: early. Only the routes that exist in code are listed. Anything
+    marked **Planned** is a proposal and is not served yet.
+
+    Errors always come back as JSON `{ "error": "<code>" }`, never HTML, so
+    the firmware never has to parse a web page. Unknown routes return
+    `404 { "error": "not_found" }`.
+servers:
+  - url: http://localhost:3002
+    description: Local development (default PORT)
+tags:
+  - name: health
+    description: Is the server up?
+  - name: scans
+    description: Photo + weight in, food + macros out
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness check
+      description: |
+        For the VPS process manager and uptime monitors. No auth and no
+        database: it only answers "is the process up?".
+      security: []
+      responses:
+        "200":
+          description: The server process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                ok: true
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/scans:
+    post:
+      tags: [scans]
+      operationId: createScan
+      summary: Send one photo and weight for recognition
+      description: |
+        Called when the user presses Run on the device.
+
+        **Current behaviour:** stub. Always returns `501 not_implemented`;
+        the request body is not read yet.
+
+        **Planned (step A):** read the photo and weight below, keep the photo
+        in memory only (never written to disk, logs or the database; Q6), and
+        check the device token. The field names and limits below are a
+        proposal until step A ships.
+      security:
+        - deviceToken: []
+      requestBody:
+        required: true
+        description: "**Planned.** Multipart upload: the photo as raw JPEG bytes, not base64."
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo, weight_g]
+              properties:
+                photo:
+                  type: string
+                  contentMediaType: image/jpeg
+                  description: |
+                    JPEG from the device camera, 800x600, typically 60-100 KB.
+                weight_g:
+                  type: integer
+                  minimum: 1
+                  maximum: 5000
+                  description: |
+                    Net weight on the scale after tare, in whole grams
+                    (requirement 1). 5000 is the load cell capacity.
+            encoding:
+              photo:
+                contentType: image/jpeg
+      responses:
+        "501":
+          description: "**Current behaviour.** Recognition is not built yet."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: not_implemented
+        "400":
+          description: |
+            **Planned (step A), not returned yet.** Missing or invalid
+            `photo` or `weight_g`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_request
+        "401":
+          description: |
+            **Planned (step A), not returned yet.** Missing or wrong device
+            token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: unauthorized
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: |
+        `Authorization: Bearer <device token>`, sent on every Run press
+        (requirement 19, design D7).
+
+        Current phase: one hard-coded test token, from the server's `.env`.
+        Real per-device tokens from registration come later (D7).
+
+  schemas:
+    Health:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+          const: true
+      additionalProperties: false
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: |
+            Machine-readable error code in snake_case. Known codes:
+            `not_found`, `internal_error`, `not_implemented`.
+            Planned: `invalid_request`, `unauthorized`.
+          examples: [not_found]
+      additionalProperties: false
+
+  responses:
+    InternalError:
+      description: Unexpected server error. Details are logged on the server, never sent to the client.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: internal_error
