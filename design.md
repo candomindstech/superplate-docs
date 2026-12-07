@@ -1,14 +1,14 @@
 # Superplate.io — Design
 
-**Status:** step 1 of 5 (architecture) done, all decisions made
-**Last updated:** 2026-12-05
+**Status:** step 1 of 5 (architecture) done. Step 4 (API) started early, one route at a time, for `POST /v1/scans`.
+**Last updated:** 2026-12-07
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
 1. **Architecture** ✅ done
 2. Device design (screens, errors, parts and wiring)
 3. Data design (MongoDB collections)
-4. API design (OpenAPI spec)
+4. API design (OpenAPI spec): started early, see section 4 below
 5. Website and email screens
 
 ---
@@ -175,3 +175,19 @@ The same loop records every "AI said X, user changed it to Y". That gives the re
 | D6 | Food table | **Decided** | `foods.csv` in the server code, loaded into memory. Log entries copy the food name and macros. |
 | D7 | Device auth | **Decided** | Factory secret + device token, as described above. |
 | D8 | Website type | **Decided** | PWA |
+
+---
+
+## 4. API (started early, route by route)
+
+The API is being built before steps 2–3 so recognition can be tested end to end. This section grows one route at a time.
+
+- **The contract is [`openapi.yaml`](openapi.yaml)** (OpenAPI 3.1). Each route's spec is written before its code. Anything not built yet is marked **Planned** there.
+- **Errors are always JSON** `{ "error": "<code>" }`, never HTML, so the firmware never parses a web page.
+
+### Decisions for step 4
+
+| # | Decision | Status | Final |
+|---|---|---|---|
+| D9 | How the device sends the photo | **Decided** | `multipart/form-data`: the photo as raw JPEG bytes plus `weight_g`. Never JSON with base64, prototypes included. Base64 makes the upload ~33% bigger and the ESP32 has to encode it in RAM. |
+| D10 | Where the API contract lives | **Decided** | `openapi.yaml` in this repo, next to the design, because the firmware and the cloud both build against it. |

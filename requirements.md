@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-07
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -126,3 +126,5 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-05 | Only real units can use the server (req 19): a factory secret flashed into each unit, exchanged for a device token at setup | Stops anyone from calling the API and spending AI credits |
 | 2026-12-05 | The website is a PWA (installable to the home screen) | Feels like an app with no app store and no separate phone app |
 | 2026-12-07 | Separate repos: `superplate-docs`, `superplate-cloud`, `superplate-firmware`, cloned side by side | Matches the team's Robu setup; firmware and cloud release on their own schedules. Code repos import the docs by relative path. |
+| 2026-12-07 | The device sends the photo as a multipart upload (raw JPEG), never base64 (design D9) | ~33% smaller upload and less memory work on the ESP32. Applies to prototypes too. |
+| 2026-12-07 | The API contract is `openapi.yaml` in `superplate-docs`, written route by route before the code (design D10) | Firmware and cloud build against the same file. |

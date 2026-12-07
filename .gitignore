@@ -7,3 +7,15 @@ Thumbs.db
 .DS_Store
 ~$*
 .vscode/
+
+# AI agent files: kept local, never pushed
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.agent/
+.agents/
+.gemini/
+GEMINI.md
+.cursor/
+.windsurf/
