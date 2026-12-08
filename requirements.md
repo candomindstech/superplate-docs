@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -88,7 +88,7 @@ Real customer photos are the best training data, especially the ones the user co
 
 Carried over from the first notes. Hardware is decided after the features above.
 
-- Scale: load cell, 1 g resolution, 5 kg capacity
+- Scale: load cell, 1 g resolution, 3 kg capacity (decided in [`hardware-shopping-list.md`](hardware-shopping-list.md); matches Q3)
 - Tare button: resets for the container weight
 - Run button: starts recognition (see requirement 3)
 - Camera

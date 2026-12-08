@@ -52,18 +52,25 @@ paths:
       description: |
         Called when the user presses Run on the device.
 
-        **Current behaviour:** stub. Always returns `501 not_implemented`;
-        the request body is not read yet.
+        Checks run in this order, and the first failure is returned:
+        1. Device token (401). Checked before the upload is read, so an
+           unauthenticated device can't make the server read a photo.
+        2. Upload format and photo size (400, 413).
+        3. `photo` is a JPEG and `weight_g` is in range (400).
 
-        **Planned (step A):** read the photo and weight below, keep the photo
-        in memory only (never written to disk, logs or the database; Q6), and
-        check the device token. The field names and limits below are a
-        proposal until step A ships.
+        The photo is kept in memory only: never written to disk, logs or the
+        database (Q6).
+
+        **Current behaviour:** after the checks pass, the server prints the
+        weight and photo size to its console and returns
+        `501 not_implemented`. Recognition is not built yet.
       security:
         - deviceToken: []
       requestBody:
         required: true
-        description: "**Planned.** Multipart upload: the photo as raw JPEG bytes, not base64."
+        description: |
+          Multipart upload (design D9): the photo as raw JPEG bytes, not
+          base64. Exactly these two parts; any other part is rejected.
         content:
           multipart/form-data:
             schema:
@@ -75,19 +82,26 @@ paths:
                   contentMediaType: image/jpeg
                   description: |
                     JPEG from the device camera, 800x600, typically 60-100 KB.
+                    At most 1 MiB (1,048,576 bytes); larger returns 413.
+                    Checked by its first bytes (FF D8 FF); the part's
+                    Content-Type is not trusted.
                 weight_g:
                   type: integer
                   minimum: 1
-                  maximum: 5000
+                  maximum: 3000
                   description: |
                     Net weight on the scale after tare, in whole grams
-                    (requirement 1). 5000 is the load cell capacity.
+                    (requirement 1). 3000 is the load cell capacity (3 kg,
+                    Q3).
+                    Sent as a form field, so digits only: `180`, not `180.5`.
             encoding:
               photo:
                 contentType: image/jpeg
       responses:
         "501":
-          description: "**Current behaviour.** Recognition is not built yet."
+          description: |
+            **Current behaviour.** The input was valid; recognition is not
+            built yet.
           content:
             application/json:
               schema:
@@ -96,24 +110,45 @@ paths:
                 error: not_implemented
         "400":
           description: |
-            **Planned (step A), not returned yet.** Missing or invalid
-            `photo` or `weight_g`.
+            The upload is not valid multipart, has missing or extra parts,
+            the photo is not a JPEG, or `weight_g` is not a whole number
+            from 1 to 3000. `detail` says which.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-              example:
-                error: invalid_request
+              examples:
+                badWeight:
+                  value:
+                    error: invalid_request
+                    detail: weight_g must be a whole number from 1 to 3000
+                notJpeg:
+                  value:
+                    error: invalid_request
+                    detail: photo must be a JPEG
         "401":
           description: |
-            **Planned (step A), not returned yet.** Missing or wrong device
-            token.
+            Missing or wrong device token. Sent with
+            `WWW-Authenticate: Bearer`.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              example: Bearer
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
               example:
                 error: unauthorized
+        "413":
+          description: The photo is over 1 MiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: photo_too_large
         "500":
           $ref: "#/components/responses/InternalError"
 
@@ -147,9 +182,15 @@ components:
           type: string
           description: |
             Machine-readable error code in snake_case. Known codes:
-            `not_found`, `internal_error`, `not_implemented`.
-            Planned: `invalid_request`, `unauthorized`.
+            `not_found`, `internal_error`, `not_implemented`,
+            `invalid_request`, `unauthorized`, `photo_too_large`.
           examples: [not_found]
+        detail:
+          type: string
+          description: |
+            Optional human-readable reason, for developers and logs.
+            Firmware should branch on `error`, never parse `detail`.
+          examples: ["weight_g must be a whole number from 1 to 3000"]
       additionalProperties: false
 
   responses:
