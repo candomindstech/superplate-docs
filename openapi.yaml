@@ -66,10 +66,14 @@ paths:
         or slow AI call (over 5 s) counts as "unknown"; it never fails the
         request.
 
-        **Current behaviour:** the server asks Gemini, prints the weight,
-        photo size and recognised food to its console, and returns
-        `501 not_implemented`. The backup AI (Claude Haiku), the macros and
-        the response body come in later steps.
+        If Gemini fails or takes over 5 s, the server asks Claude Haiku once
+        (design failure rule 1). If Gemini answers "unknown", Haiku is not
+        asked: that is an answer, not a failure.
+
+        **Current behaviour:** the server asks Gemini (then Haiku if Gemini
+        failed), prints the weight, photo size and recognised food to its
+        console, and returns `501 not_implemented`. The macros and the
+        response body come in later steps.
       security:
         - deviceToken: []
       requestBody:
