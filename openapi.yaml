@@ -61,9 +61,15 @@ paths:
         The photo is kept in memory only: never written to disk, logs or the
         database (Q6).
 
-        **Current behaviour:** after the checks pass, the server prints the
-        weight and photo size to its console and returns
-        `501 not_implemented`. Recognition is not built yet.
+        After the checks pass, the server asks the AI which food from the
+        food list is in the photo (design: "One Run press", step 3). A failed
+        or slow AI call (over 5 s) counts as "unknown"; it never fails the
+        request.
+
+        **Current behaviour:** the server asks Gemini, prints the weight,
+        photo size and recognised food to its console, and returns
+        `501 not_implemented`. The backup AI (Claude Haiku), the macros and
+        the response body come in later steps.
       security:
         - deviceToken: []
       requestBody:

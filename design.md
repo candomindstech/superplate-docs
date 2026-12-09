@@ -1,7 +1,7 @@
 # Superplate.io — Design
 
 **Status:** step 1 of 5 (architecture) done. Step 4 (API) started early, one route at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
@@ -70,7 +70,7 @@ Hops most likely to break: **#2** (slow home Wi-Fi), **#3** (AI slow or down), *
 
 ### Failure rules (detail in step 2)
 
-1. **Gemini fails or takes over 2.5 s** → ask Claude Haiku once. This rare case can reach ~5 s, past the 4 s target.
+1. **Gemini fails or takes over 5 s** → ask Claude Haiku once. This case can reach ~10 s (5 s + Haiku), well past the 4 s target (Q2). Accepted for now: accuracy matters more than speed (decision 2026-12-09). Was 2.5 s, which failed too many dev-page tests.
 2. **Both fail, or the AI says "unknown"** → log "Unknown" with the weight (req 6). The user names it on the website.
 3. **No Wi-Fi** → plain scale; Run shows "No Wi-Fi" (req 7, Q5).
 4. **Photos** are kept in memory only and never written to disk or storage (Q6).
