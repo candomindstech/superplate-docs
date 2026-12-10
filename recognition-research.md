@@ -1,6 +1,6 @@
 # Food Recognition — Research Notes
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-10
 **Scope:** only the "photo → food name → macros" part. Targets come from `requirements.md` (Q1: 9/10 correct, Q2: ≤ 4 s, Q4: general + Indian foods).
 
 ---
@@ -141,6 +141,22 @@ Learned along the way:
 - Free tiers: Groq allows 8,000 tokens/minute and 200,000/day (one of our calls is ~1,750 tokens). OpenRouter allows ~50 free calls/day.
 - 4 of Flash-Lite's 5 misses were bad dataset photos (mixed plates, very dark). Only 1 real miss (waffles → beignets).
 - Not yet tested on device photos: that's round 2, when the OV5640 camera arrives.
+
+## Re-test with the real food table (2026-12-10)
+
+Same 90 spike photos, through the server's own Gemini recognizer (`superplate-cloud`: `npm run eval:recognition`), with the real `data/foods.csv` menu (121 foods from INDB + FNDDS, design.md "The food list"). Gemini 3.5 Flash-Lite only, thinking minimal, 5 s limit.
+
+| | Spike round 1 | Real food table |
+|---|---|---|
+| Correct | 85/90 (94%) | **86/90 (95.6%)** |
+| Typical time | 1.37 s | 1.90 s (median), slowest 3.36 s |
+| AI failures | 0 | 0 |
+| Input tokens per scan | ~1,750 (estimate) | **1,960** (counted) → about $0.0006 per scan |
+
+- The 4 misses are 4 of the spike's 5: chapati_03 and naan_01 (→ paneer butter masala), steak_02 (→ prime rib), waffles_02 (→ beignets). These are the bad dataset photos the spike already found, plus waffles.
+- fried_rice_01 (the spike's 5th miss) was right this time, but in a single run the same day it came back as "dabeli". Answers on a bad photo can change from call to call.
+- Slower than the spike: not explained yet (different run, network, or day). Still well under the 4 s target (Q2) for one call.
+- Passes Q1 (9/10) on dataset photos. Device photos (round 2) are still the real test.
 
 ## Later improvements
 
