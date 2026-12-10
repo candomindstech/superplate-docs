@@ -1,7 +1,7 @@
 # Superplate.io — Design
 
 **Status:** step 1 of 5 (architecture) done. Step 4 (API) started early, one route at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
@@ -118,15 +118,21 @@ One file in the server code, `foods.csv`. One row per food:
 
 | Source | Covers | Use |
 |---|---|---|
-| INDB (Indian Nutrient Databank) | 1,095 Indian foods (raw, from IFCT 2017, India's official tables) + 1,014 Indian recipes | Indian raw ingredients and cooked dishes |
-| USDA FoodData Central | General foods | Anything INDB lacks (oats, bread, pasta, peanut butter…) |
+| INDB (Indian Nutrient Databank) | 1,014 Indian recipes, per 100 g (based on IFCT 2017, India's official tables). The downloadable file has the recipes only, not the 1,095 raw foods. | Indian cooked dishes |
+| USDA FNDDS (FoodData Central "survey foods") | ~5,400 foods **as eaten**: cooked dishes, plus fruit, eggs, milk, curd, paneer, nuts, cooked rice and dal. Actively updated. | Everything that isn't an Indian dish |
 | Food121 labels (Hugging Face) | 121 popular dish names, **no macros** | A checklist only: each popular dish must be in the list |
+
+Not used for now (decision 2026-12-10): **USDA SR Legacy**. Its extra value is uncooked cooking ingredients (raw rice, atta, raw dal), which only matter for recipes and batch cooking, outside the MVP. If they are needed later, add USDA **Foundation Foods** (SR Legacy's actively updated successor) as one more source.
 
 **Starting list, v1 (~250–300 foods)**
 
-1. Food121's 121 dishes, each matched to an INDB recipe or a USDA row.
-2. ~100 raw ingredients people weigh on a kitchen scale: rice, atta, raw dal, fruit, vegetables, eggs, chicken, paneer, milk, curd, nuts.
-3. ~50 general foods from USDA.
+1. Food121's 121 dishes, each matched to an INDB recipe or an FNDDS row.
+2. ~100 everyday foods as eaten: fruit, vegetables, eggs, chicken, paneer, milk, curd, nuts, cooked rice and dal.
+3. ~50 general foods from FNDDS.
+
+**Food rounding:** a general dish name (e.g. "biryani") maps to one default row, its most common version. FNDDS "NFS" ("not further specified") rows are its own generic versions. Splitting a dish into variants (chicken / veg biryani) is a later accuracy step.
+
+The list is built offline by `superplate-cloud/scripts/foods/` (see its README).
 
 Why not all ~2,100 INDB rows on day one: the menu goes with every photo. A longer menu means more look-alike names for the AI to confuse (many kinds of dal) and a slower prompt. The spike proved 121 names, so grow in steps and re-test each time.
 
@@ -135,7 +141,7 @@ Why not all ~2,100 INDB rows on day one: the menu goes with every photo. A longe
 1. When the AI answers "unknown", it also returns its best-guess name as text. The photo is still deleted (Q6).
 2. The user names the item on the website.
 3. The server counts names that are not in the list.
-4. Weekly review: a name given by 3 or more different users gets a row, with macros from INDB or USDA.
+4. Weekly review: a name given by 3 or more different users gets a row, with macros from INDB or FNDDS.
 5. Re-run the accuracy test set, then deploy the new list.
 
 The same loop records every "AI said X, user changed it to Y". That gives the real-world accuracy number for Q1.
@@ -148,10 +154,12 @@ The same loop records every "AI said X, user changed it to Y". That gives the re
 - Safety rule: each log entry stores a copy of the food name and the computed macros, not only a food id. Fixing a food's macros later does not change past logs.
 - Cost: adding a food needs a deploy. That's fine for weekly updates.
 
-**Is INDB + USDA enough?** Yes for the MVP. Known limits:
+**Is INDB + FNDDS enough?** Yes for the MVP. Known limits:
 - Recipes assume a standard version. A home dal can differ, mostly in oil or ghee. Hidden fats are outside the MVP.
 - Branded packaged foods are missing. Barcode scanning is outside the MVP.
 - Rare regional dishes are missing. The growth loop covers them.
+- Some Food121 dishes are in neither source (cannoli, takoyaki, jalebi, momos, dabeli). They get the closest substitute row until a better source is found.
+- Uncooked cooking ingredients are missing (see "Not used for now" above).
 
 ---
 

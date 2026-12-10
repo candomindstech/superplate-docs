@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -129,3 +129,5 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-07 | The device sends the photo as a multipart upload (raw JPEG), never base64 (design D9) | ~33% smaller upload and less memory work on the ESP32. Applies to prototypes too. |
 | 2026-12-07 | The API contract is `openapi.yaml` in `superplate-docs`, written route by route before the code (design D10) | Firmware and cloud build against the same file. |
 | 2026-12-09 | Gemini gets 5 s before it counts as failed (was 2.5 s; design failure rule 1) | 2.5 s failed too many dev-page tests. Accuracy matters more than speed: a slow right answer beats a fast "Unknown". The failure case can now take ~10 s, past Q2. |
+| 2026-12-10 | Food table sources: INDB (Indian dishes) + USDA FNDDS (everything else, as eaten). USDA SR Legacy dropped for now. | People weigh food as eaten, mostly cooked; FNDDS covers that and is actively updated. SR Legacy only adds uncooked cooking ingredients (raw rice, atta, raw dal), which belong to recipes and batch cooking, outside the MVP. If needed later, add USDA Foundation Foods. |
+| 2026-12-10 | "Food rounding": a general dish name maps to one default row (its most common version) | Keeps the first full list simple. Splitting dishes into variants (chicken / veg biryani) comes later, to improve accuracy. |
