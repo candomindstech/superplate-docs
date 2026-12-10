@@ -70,10 +70,15 @@ paths:
         (design failure rule 1). If Gemini answers "unknown", Haiku is not
         asked: that is an answer, not a failure.
 
+        For a recognised food, the macros are the food's values per 100 g
+        (from the food list) times `weight_g / 100` (design: "One Run press",
+        step 4). kcal is rounded to a whole number, protein, carbs and fat to
+        0.1 g. An "unknown" food has no macros.
+
         **Current behaviour:** the server asks Gemini (then Haiku if Gemini
-        failed), prints the weight, photo size and recognised food to its
-        console, and returns `501 not_implemented`. The macros and the
-        response body come in later steps.
+        failed), computes the macros, prints food, weight and macros to its
+        console, and returns `501 not_implemented`. Saving the log entry and
+        the response body come in later steps.
       security:
         - deviceToken: []
       requestBody:
