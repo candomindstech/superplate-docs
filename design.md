@@ -160,6 +160,7 @@ The same loop records every "AI said X, user changed it to Y". That gives the re
 - Rare regional dishes are missing. The growth loop covers them.
 - Some Food121 dishes are in neither source (cannoli, takoyaki, jalebi, momos, dabeli). They get the closest substitute row until a better source is found.
 - Uncooked cooking ingredients are missing (see "Not used for now" above).
+- **INDB's deep-fried recipes are unusable** (found 2026-12-10): pakora, samosa, vada, kofta curry, bhatura and similar show 550–830 kcal and 55–90 g fat per 100 g, which is close to pure oil. The frying oil seems counted as eaten. For those dishes the FNDDS row is used, or a substitute. Some other INDB rows look low (thin dal, kulfi, pav bhaji) and are checked one by one.
 
 ---
 
