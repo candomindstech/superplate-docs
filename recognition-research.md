@@ -162,6 +162,31 @@ Same 90 spike photos, through the server's own Gemini recognizer (`superplate-cl
 
 - Add the foods users miss most to the food list (feedback loop), and send each user's top foods to the AI as a hint for faster, more accurate guesses.
 
+## Parked option: CLIP-style local model (2026-12-11)
+
+Not tested, not chosen. Noted so it is not forgotten.
+
+**What it is:** OpenAI's CLIP (or a newer model of the same kind, such as Google's SigLIP) turns the photo and each label text ("a photo of dal") into vectors and picks the closest label. A version of option C that needs no training: our menu names are the labels.
+
+| | Gemini (today) | CLIP |
+|---|---|---|
+| Names the food | Yes | Yes, only from the label list |
+| Macros | Only in the Gemini-only experiment | Never: still needs `foods.csv` |
+| "Unknown" | Reliable (9/9 on a non-food photo) | No: always picks the closest label. Needs a similarity cut-off tuned by hand |
+| Speed | ~1.3 s | ~0.1–1 s on the server CPU, by model size (estimate) |
+| Cost per scan | ~$0.0005 | $0 per call; ~1–2 GB more VPS memory |
+| Indian dishes | 95.6% (re-test above) | Unknown. Look-alike curries (dal / sambar / rajma) are the likely weak spot |
+
+Accuracy reference, from memory and not checked: the CLIP paper reports roughly 84–94% on Food-101 (Western dishes) with no training, by model size.
+
+**Why parked:**
+1. It needs the lookup table even more, while the Gemini-only experiment tests dropping it.
+2. The saving is small at our scale: ~$0.22 per user per month (15 scans a day).
+3. Speed is not the bottleneck: ~1.3 s against the 4 s target (Q2).
+4. No built-in "unknown": a confident wrong label goes straight to the user.
+
+**Worth testing when:** AI cost becomes a real line item (thousands of users), the device must work offline, or as a fast first pass (CLIP answers when very sure, Gemini handles the rest). A first test is free: run our 89 usable spike photos against the menu. It needs one model download (~0.6–1.7 GB).
+
 ## Not known yet (honest gaps)
 
 - No option has published results on Indian food photos taken the way our device takes them.
