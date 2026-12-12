@@ -61,19 +61,19 @@ paths:
         The photo is kept in memory only: never written to disk, logs or the
         database (Q6).
 
-        After the checks pass, the server asks the AI which food from the
-        food list is in the photo (design: "One Run press", step 3). A failed
-        or slow AI call (over 5 s) counts as "unknown"; it never fails the
-        request.
+        After the checks pass, the server asks the AI to name the food and
+        give its macros per 100 g, as eaten. There is no food list (design:
+        "Food names and macros"). A failed or slow AI call (over 5 s) counts
+        as "unknown"; it never fails the request.
 
-        If Gemini fails or takes over 5 s, the server asks Claude Haiku once
-        (design failure rule 1). If Gemini answers "unknown", Haiku is not
-        asked: that is an answer, not a failure.
+        If Gemini fails or takes over 5 s, the server asks Claude Haiku once,
+        with the same question (design failure rule 1). If Gemini answers
+        "unknown", Haiku is not asked: that is an answer, not a failure.
 
-        For a recognised food, the macros are the food's values per 100 g
-        (from the food list) times `weight_g / 100` (design: "One Run press",
-        step 4). kcal is rounded to a whole number, protein, carbs and fat to
-        0.1 g. An "unknown" food has no macros.
+        For a recognised food, the macros are the AI's values per 100 g times
+        `weight_g / 100` (design: "One Run press", step 4). kcal is rounded to
+        a whole number, protein, carbs and fat to 0.1 g. An "unknown" food has
+        no macros.
 
         **Current behaviour:** the server asks Gemini (then Haiku if Gemini
         failed), computes the macros, prints food, weight and macros to its

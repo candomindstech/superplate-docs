@@ -158,6 +158,68 @@ Same 90 spike photos, through the server's own Gemini recognizer (`superplate-cl
 - Slower than the spike: not explained yet (different run, network, or day). Still well under the 4 s target (Q2) for one call.
 - Passes Q1 (9/10) on dataset photos. Device photos (round 2) are still the real test.
 
+## Gemini-only experiment (2026-12-11 to 12-12)
+
+**Question:** can Gemini do the food table's job too? It names the food freely (no menu) and gives the macros per 100 g; the server still multiplies by the scale's weight. Script: `superplate-cloud/scripts/try-gemini-only.ts` (branch `experiment/gemini-only-recognition`). Gemini 3.5 Flash-Lite, thinking minimal, 5 s limit. **Result: adopted for the MVP** (decision log 2026-12-12, design "Food names and macros").
+
+### 1. First look: 6 spike photos + 1 non-food photo
+
+- Every answer matched the schema; "unknown" with null numbers came back 9 of 9 times for a photo of an ESP32 board.
+- **More specific:** pizza_01 came back as "cauliflower crust pizza", 10 g carbs per 100 g. Checked on the photo: right. The table's generic pizza row says 33 g.
+- **Confidently wrong:** fried_rice_01 (a dark, corrupted photo; its dataset label is unreliable) came back as "pasta", then "cheesy maggi". Removed from the test photos.
+- Gemini's numbers agreed with FNDDS where INDB looked off: chapati 297 kcal (FNDDS 299, INDB 202), dal ~110 (FNDDS 145, INDB 62).
+
+### 2. Drift: the same photo asked 3 times
+
+| | Thinking minimal | Thinking low |
+|---|---|---|
+| kcal drift, average | ±0.8% | ±1.4% |
+| kcal drift, worst | ±2.3% | ±4.4% |
+| Median time | 1.3 s | 1.2 s |
+
+- No gain from "low", so minimal stays.
+- kcal is fairly steady (chapati 297 in all 12 calls); the protein/carbs/fat split moves more, fat most (chapati fat 3.7–6.8 g).
+- Names vary in wording ("roti" / "chapati", three wordings for the same pizza).
+
+### 3. Accuracy against a known truth: 15 Nutrition5k plates
+
+[Nutrition5k](https://github.com/google-research-datasets/Nutrition5k) (Google, CC BY 4.0): real cafeteria plates, every ingredient weighed, photographed from above. 15 plates with one main food (at least 80% of the weight, at least 50 g), checked to have an overhead photo. Files in `superplate-files/food-data/nutrition5k/` (`photos/`, `truth.csv`).
+
+- **"Truth" means USDA's standard values:** the dataset weighed the ingredients but took the macros from USDA. So the error is "distance from USDA's value for that food", not from the real plate.
+- Two dataset rows were wrong and were replaced (photos moved to `rejected/`): "brownies" (both such plates show a tuna salad bowl) and "caesar salad" (the photo is dressed, the truth is the no-dressing value). Replaced with steak and bacon, both checked by eye.
+
+**Base prompt vs "fat" prompt** (fat = one added line: *"If the food looks fried, roasted, grilled or sauteed, include the cooking oil or fat it typically absorbs."*). 3 calls per photo, answers averaged:
+
+| | Base | **Fat** |
+|---|---|---|
+| Average kcal error | ±9% | **±7%** |
+| kcal within ±20% | 12 / 15 | **13 / 15** |
+| Average fat error | ±2.9 g | **±2.6 g** |
+| kcal drift, average / worst | ±1.5% / ±12% | ±2.7% / ±16% |
+| Median time | 1.4 s | 1.4 s |
+
+- **Exact or near (0–3%):** cheese pizza, white rice, oatmeal, bagel, bacon, waffle, lentils, almonds, steak.
+- **The weak spot is hidden cooking fat:** hash browns −36%, grilled chicken −27% (always read as lean chicken breast), roasted potatoes −17% (flips between "baked potato" and "roasted potato chunks"). The fat line fixed roasted potatoes partly and nudged scrambled eggs up (+11%).
+- One run of each prompt showed the same direction (±8% → ±7%), so the gain is small but real.
+
+### 4. Tokens per scan (measured, dal_01 and pizza_01)
+
+| | Table method | Gemini-only |
+|---|---|---|
+| Input | 1,507 (photo 1,089 + text 418) | 1,176 (photo 1,089 + text 87) |
+| Output | 11 | ~60 |
+| Thinking (minimal) | 0 | 0 |
+| Cost per scan | ~$0.00048 | ~$0.00050 |
+
+The photo is most of the input, and its count depends on pixel size, not file size. The 1,960 input tokens recorded in the re-test above don't match this measurement (1,507); the cause is not checked yet.
+
+### Still untested
+
+- Indian dishes against a sourced truth (the case that matters most for Q4).
+- Real home cooking (oil, ghee, milk vs water): USDA values are generic.
+- Claude Haiku's macro estimates as the backup.
+- Device photos (round 2).
+
 ## Later improvements
 
 - Add the foods users miss most to the food list (feedback loop), and send each user's top foods to the AI as a hint for faster, more accurate guesses.
