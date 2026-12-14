@@ -10,6 +10,10 @@ info:
     Status: early. Only the routes that exist in code are listed. Anything
     marked **Planned** is a proposal and is not served yet.
 
+    Field names are camelCase (`weightG`, `foodName`, `proteinG`). Error
+    codes are snake_case string values (`invalid_request`), like Google's
+    camelCase APIs with `INVALID_ARGUMENT` codes (design D13).
+
     Errors always come back as JSON `{ "error": "<code>" }`, never HTML, so
     the firmware never has to parse a web page. Unknown routes return
     `404 { "error": "not_found" }`.
@@ -56,7 +60,7 @@ paths:
         1. Device token (401). Checked before the upload is read, so an
            unauthenticated device can't make the server read a photo.
         2. Upload format and photo size (400, 413).
-        3. `photo` is a JPEG and `weight_g` is in range (400).
+        3. `photo` is a JPEG and `weightG` is in range (400).
 
         The photo is kept in memory only: never written to disk, logs or the
         database (Q6).
@@ -71,14 +75,14 @@ paths:
         "unknown", Haiku is not asked: that is an answer, not a failure.
 
         For a recognised food, the macros are the AI's values per 100 g times
-        `weight_g / 100` (design: "One Run press", step 4). kcal is rounded to
+        `weightG / 100` (design: "One Run press", step 4). kcal is rounded to
         a whole number, protein, carbs and fat to 0.1 g. An "unknown" food has
         no macros.
 
-        **Current behaviour:** the server asks Gemini (then Haiku if Gemini
-        failed), computes the macros, prints food, weight and macros to its
-        console, and returns `501 not_implemented`. Saving the log entry and
-        the response body come in later steps.
+        Every valid scan is saved as one log entry, "unknown" ones too
+        (design section 3, `log_entries`), and the server answers `201` with
+        what the device shows (requirement 4). If saving fails, the server
+        answers `500 internal_error`: a `2xx` always means "saved".
       security:
         - deviceToken: []
       requestBody:
@@ -90,7 +94,7 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [photo, weight_g]
+              required: [photo, weightG]
               properties:
                 photo:
                   type: string
@@ -100,7 +104,7 @@ paths:
                     At most 1 MiB (1,048,576 bytes); larger returns 413.
                     Checked by its first bytes (FF D8 FF); the part's
                     Content-Type is not trusted.
-                weight_g:
+                weightG:
                   type: integer
                   minimum: 1
                   maximum: 3000
@@ -113,20 +117,39 @@ paths:
               photo:
                 contentType: image/jpeg
       responses:
-        "501":
+        "201":
           description: |
-            **Current behaviour.** The input was valid; recognition is not
-            built yet.
+            The scan was saved as a log entry. A recognised food has its name
+            and macros for this weight; "unknown" (the AI could not tell, or
+            both AIs failed) has the weight only, and the user names it later
+            on the website (requirement 6).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-              example:
-                error: not_implemented
+                $ref: "#/components/schemas/ScanResult"
+              examples:
+                food:
+                  value:
+                    status: food
+                    foodName: dal
+                    weightG: 180
+                    kcal: 189
+                    proteinG: 10.8
+                    carbsG: 26.1
+                    fatG: 5.4
+                unknown:
+                  value:
+                    status: unknown
+                    foodName: null
+                    weightG: 250
+                    kcal: null
+                    proteinG: null
+                    carbsG: null
+                    fatG: null
         "400":
           description: |
             The upload is not valid multipart, has missing or extra parts,
-            the photo is not a JPEG, or `weight_g` is not a whole number
+            the photo is not a JPEG, or `weightG` is not a whole number
             from 1 to 3000. `detail` says which.
           content:
             application/json:
@@ -136,7 +159,7 @@ paths:
                 badWeight:
                   value:
                     error: invalid_request
-                    detail: weight_g must be a whole number from 1 to 3000
+                    detail: weightG must be a whole number from 1 to 3000
                 notJpeg:
                   value:
                     error: invalid_request
@@ -196,21 +219,58 @@ components:
         error:
           type: string
           description: |
-            Machine-readable error code in snake_case. Known codes:
-            `not_found`, `internal_error`, `not_implemented`,
-            `invalid_request`, `unauthorized`, `photo_too_large`.
+            Machine-readable error code, a snake_case value. Known codes:
+            `not_found`, `internal_error`, `invalid_request`,
+            `unauthorized`, `photo_too_large`.
           examples: [not_found]
         detail:
           type: string
           description: |
             Optional human-readable reason, for developers and logs.
             Firmware should branch on `error`, never parse `detail`.
-          examples: ["weight_g must be a whole number from 1 to 3000"]
+          examples: ["weightG must be a whole number from 1 to 3000"]
+      additionalProperties: false
+
+    ScanResult:
+      type: object
+      description: |
+        What the device shows after a scan (requirement 4), flat so the
+        firmware parses it in one pass. Rounded as on the screen: kcal to a
+        whole number, grams to 0.1 g. For "unknown", every field except
+        `status` and `weightG` is null.
+      required: [status, foodName, weightG, kcal, proteinG, carbsG, fatG]
+      properties:
+        status:
+          type: string
+          enum: [food, unknown]
+        foodName:
+          type: [string, "null"]
+          description: The AI's name for the food, lower case. null when unknown.
+          examples: [dal]
+        weightG:
+          type: integer
+          minimum: 1
+          maximum: 3000
+          description: The weight that was sent, in grams.
+        kcal:
+          type: [integer, "null"]
+          minimum: 0
+        proteinG:
+          type: [number, "null"]
+          minimum: 0
+        carbsG:
+          type: [number, "null"]
+          minimum: 0
+        fatG:
+          type: [number, "null"]
+          minimum: 0
       additionalProperties: false
 
   responses:
     InternalError:
-      description: Unexpected server error. Details are logged on the server, never sent to the client.
+      description: |
+        Saving the scan failed, or an unexpected server error. Details are
+        logged on the server, never sent to the client.
       content:
         application/json:
           schema:

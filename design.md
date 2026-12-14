@@ -199,5 +199,6 @@ The API is being built before steps 2–3 so recognition can be tested end to en
 
 | # | Decision | Status | Final |
 |---|---|---|---|
-| D9 | How the device sends the photo | **Decided** | `multipart/form-data`: the photo as raw JPEG bytes plus `weight_g`. Never JSON with base64, prototypes included. Base64 makes the upload ~33% bigger and the ESP32 has to encode it in RAM. |
+| D9 | How the device sends the photo | **Decided** | `multipart/form-data`: the photo as raw JPEG bytes plus `weightG`. Never JSON with base64, prototypes included. Base64 makes the upload ~33% bigger and the ESP32 has to encode it in RAM. |
 | D10 | Where the API contract lives | **Decided** | `openapi.yaml` in this repo, next to the design, because the firmware and the cloud both build against it. |
+| D13 | API naming and the scan response | **Decided** (2026-12-14) | Field names are camelCase everywhere in the API (`weightG`, `foodName`, `proteinG`), like the code and the database. Error codes stay snake_case **values** (`invalid_request`), the same split as Google's APIs. `POST /v1/scans` answers `201` with a flat body the device can show directly: `status`, `foodName`, `weightG`, `kcal`, `proteinG`, `carbsG`, `fatG` (all but `status` and `weightG` null for unknown). No entry id: the device can't edit entries. |
