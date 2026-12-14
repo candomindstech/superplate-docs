@@ -1,13 +1,13 @@
 # Superplate.io — Design
 
-**Status:** step 1 of 5 (architecture) done. Step 4 (API) started early, one route at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-12
+**Status:** step 1 of 5 (architecture) done. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
+**Last updated:** 2026-12-14
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
 1. **Architecture** ✅ done
 2. Device design (screens, errors, parts and wiring)
-3. Data design (MongoDB collections)
+3. Data design (MongoDB collections): started early, see section 3 below
 4. API design (OpenAPI spec): started early, see section 4 below
 5. Website and email screens
 
@@ -151,6 +151,40 @@ The AI names the food freely and gives its macros **per 100 g, as eaten**. The s
 | D6 | Food table | **Replaced** (2026-12-12) | No food table: the AI names the food and estimates its macros per 100 g (see "Food names and macros"). Was `foods.csv` in the server code. Log entries copy the food name and macros. |
 | D7 | Device auth | **Decided** | Factory secret + device token, as described above. |
 | D8 | Website type | **Decided** | PWA |
+
+---
+
+## 3. Data (started early, collection by collection)
+
+Only what `POST /v1/scans` needs to save. Users, devices, targets and login codes come with real device auth (D7) and the website.
+
+### `log_entries`: one document per scanned item (D2)
+
+Example: 180 g of dal, scanned at 1:12 pm in India.
+
+| Field | Type | Example | Why |
+|---|---|---|---|
+| `userId` | ObjectId | `…` | Whose log. Until users exist, one fixed test user, like the device test token. |
+| `date` | string `YYYY-MM-DD` | `"2026-12-14"` | The user's **local** date at scan time. "Today's log" (req 12) and the daily email (req 16) read by this, so midnight in India is midnight in the log, whatever the VPS clock says. |
+| `status` | `"food"` or `"unknown"` | `"food"` | `"unknown"` = logged with its weight only, for the user to name later (req 6, 14). |
+| `foodName` | string or null | `"dal"` | The food's current name. null while unknown. |
+| `weightG` | number | `180` | From the scale. The user can edit it (req 13). |
+| `per100g` | `{ kcal, proteinG, carbsG, fatG }` or null | `{ 110, 6, 15, 3 }` | The AI's values. Kept so a weight edit can recompute the macros: the photo is gone (Q6), so the AI can't be asked again. |
+| `macros` | `{ kcal, proteinG, carbsG, fatG }` or null | `{ 198, 10.8, 27, 5.4 }` | `per100g` × weight, rounded as on the device (whole kcal, 0.1 g). What the screens and the email show. |
+| `ai` | `{ foodName, source, ms, reason? }` | `{ "dal", "gemini:gemini-3.5-flash-lite", 2546 }` | What the AI answered, **never changed** by edits. Comparing `ai.foodName` with `foodName` after user fixes gives the real-world accuracy (Q1). `reason` only for unknown: `ai_said_unknown` or `ai_failed`. |
+| `createdAt`, `updatedAt` | Date (UTC) | `2026-12-14T07:42:10Z` | Added by Mongoose. `createdAt` = scan time; `updatedAt` ≠ `createdAt` means the user edited it. |
+
+- **Index:** `{ userId: 1, date: 1 }` (D2): "this user's entries for this day" is the main query. Added in code together with the first query that reads entries (today's log or the daily email); nothing reads entries yet.
+- **Time zone:** `date` is computed in **Asia/Kolkata** for now (first customers are in India, Q4). A per-user time zone comes with the users collection.
+- **Never stored:** the photo (Q6), the AI's raw reply, error details (server log only).
+- **Not decided yet:** how a delete works (req 13: removed, or only hidden) and what "fix food" does to the macros (req 14). Both are decided with the website routes.
+
+### Decisions for step 3
+
+| # | Decision | Status | Final |
+|---|---|---|---|
+| D11 | Log entry shape | **Decided** (2026-12-14) | One `log_entries` document per scan, as above: current values (`foodName`, `weightG`, `per100g`, `macros`) plus the AI's original answer (`ai`), which edits never change. |
+| D12 | Which day an entry belongs to | **Decided** (2026-12-14) | A `date` string in the user's local time, computed when the entry is saved. Asia/Kolkata for every user until users have their own time zone. |
 
 ---
 
