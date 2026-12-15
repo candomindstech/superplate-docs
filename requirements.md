@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-15
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -81,6 +81,9 @@ Real customer photos are the best training data, especially the ones the user co
 - Leftovers (weighing what wasn't eaten)
 - Barcode or label scanning
 - Offline recognition (on the device)
+- Storing scans on the device to send later
+- Bluetooth, battery power and sounds on the device
+- Over-the-air firmware updates (may come later)
 
 ---
 
@@ -134,3 +137,4 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-12 | No food table: the AI names the food freely and estimates its macros per 100 g; the server multiplies by the weight. Replaces the `foods.csv` decisions of 2026-12-05 and 2026-12-10. Claude Haiku stays the backup with the same prompt (its macros to be tested later). | Gemini-only experiment: more specific foods, kcal within ±7% of USDA values on 15 Nutrition5k plates, same speed and cost, and no list to maintain. Accepted limits: hidden cooking fat, small drift between scans, occasional confident wrong answers. |
 | 2026-12-14 | Data design started early with one collection, `log_entries` (design D11, D12): one document per scan with the current values, the per-100 g values and the AI's original answer; the day is a local `YYYY-MM-DD` date (Asia/Kolkata for now) | Saving a scan is the next step of the happy path. Per-100 g values let a weight edit recompute the macros after the photo is gone; the untouched AI answer measures real-world accuracy (Q1). |
 | 2026-12-14 | API field names are camelCase (the request field `weight_g` becomes `weightG`); error codes stay snake_case values. `POST /v1/scans` answers `201` with a flat body: status, food name, weight and macros (design D13). | One naming style across API, code and database, chosen before any firmware sends requests. The body holds exactly what the device shows (req 4); a `2xx` always means the scan was saved. |
+| 2026-12-15 | Device scope for the MVP, and its build order: core first (weigh, Run button, photo, send, read the response, show), then tare, failure messages and the plain scale, then QR setup (design D14) | A clear boundary stops new ideas from growing the MVP. The core is the reason the device exists; setup only matters once it works. |
