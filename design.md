@@ -1,12 +1,12 @@
 # Superplate.io — Design
 
-**Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope only. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-15
+**Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope and phase 1 screens. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
+**Last updated:** 2026-12-16
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
 1. **Architecture** ✅ done
-2. Device design (scope, screens, errors, parts and wiring): scope done, see section 2 below
+2. Device design (scope, screens, errors, parts and wiring): scope and phase 1 screens done, see section 2 below
 3. Data design (MongoDB collections): started early, see section 3 below
 4. API design (OpenAPI spec): started early, see section 4 below
 5. Website and email screens
@@ -154,29 +154,29 @@ The AI names the food freely and gives its macros **per 100 g, as eaten**. The s
 
 ---
 
-## 2. Device (started: scope only)
+## 2. Device (started: scope and phase 1 screens)
 
-What the device does and does not do in the MVP. Screens, error texts, parts and wiring come next, inside this boundary.
+What the device does and does not do in the MVP, and what the user sees. Errors, parts and wiring come next, inside this boundary.
 
 ### The device SHOULD
 
-Built in this order. Each layer works before the next one starts.
+Built in this order. Each phase works before the next one starts.
 
-**Layer 1: the core**
+**Phase 1: the core**
 1. Measure the weight of the food (req 1).
-2. Start recognition only when the user presses the Run button (req 3).
-3. Take a photo of the food.
-4. Send the photo and the weight to the server.
-5. Read the server's response.
-6. Show the result on the display: food name, weight, kcal, protein, carbs, fat (req 4).
+2. Tare: zero out the plate or container (req 2).
+3. Start recognition only when the user presses the Run button (req 3).
+4. Take a photo of the food.
+5. Send the photo and the weight to the server.
+6. Read the server's response.
+7. Show the result on the display: food name, weight, kcal, protein, carbs, fat (req 4).
 
-**Layer 2: makes the core usable**
+**Phase 2: makes the core usable**
 
-7. Tare: zero out the plate or container (req 2).
 8. Say clearly when something fails: no Wi-Fi, food not recognized, over the weight limit (Q5).
 9. Keep working as a plain scale without Wi-Fi (req 7).
 
-**Layer 3: first-time setup, after 1–9 work**
+**Phase 3: first-time setup, after 1–9 work**
 
 10. QR code setup: Wi-Fi, email, targets, registration (req 8–11, 19). Until then, the Wi-Fi details and the test token are preloaded on the device and never go into git.
 
@@ -190,11 +190,89 @@ Built in this order. Each layer works before the next one starts.
 
 **Rule for new ideas:** if items 1–9 work without it, it goes under "Not in the MVP" in [`requirements.md`](requirements.md) and is not built now.
 
+### Screens: phase 1
+
+The sketches show what is on each screen, not the final layout, fonts or colours.
+
+```
+0 Idle ──food placed──► 1 Weighing ──Run──► 2 Recognizing ──answer──► 3 Result
+  ▲                       │     ▲                                        │
+  │                     Tare    └───────────new food placed──────────────┘
+  │                       ▼
+  └────about 1 s──── 1a Tare done
+```
+
+**0. Idle:** nothing on the scale.
+
+```
+┌────────────────────────────┐
+│                            │
+│            0 g             │
+│                            │
+│           Ready            │
+│                            │
+└────────────────────────────┘
+```
+
+**1. Weighing:** something is on the scale. The weight updates live.
+
+```
+┌────────────────────────────┐
+│                            │
+│           180 g            │
+│                            │
+│     Press Run to scan      │
+│ Press Tare to reset weight │
+└────────────────────────────┘
+```
+
+**1a. Tare done:** Tare was pressed. Shows for about 1 second, then Idle.
+
+```
+┌────────────────────────────┐
+│                            │
+│            0 g             │
+│                            │
+│     Weight reset done      │
+│                            │
+└────────────────────────────┘
+```
+
+**2. Recognizing:** Run was pressed. The device waits for the weight to settle, locks it, takes the photo and sends both. More Run presses are ignored.
+
+```
+┌────────────────────────────┐
+│                            │
+│           180 g            │
+│                            │
+│       Recognizing...       │
+│                            │
+└────────────────────────────┘
+```
+
+**3. Result:** what the server answered. A long food name can use two lines. It stays until new food is placed, never on a timer, so the user can lift the plate and still read it.
+
+```
+┌────────────────────────────┐
+│  Dal                180 g  │
+│                            │
+│          189 kcal          │
+│                            │
+│  Protein   Carbs     Fat   │
+│  10.8 g    26.1 g    5.4 g │
+└────────────────────────────┘
+```
+
+**Left for phase 2:** a `Starting...` screen at power-on while Wi-Fi connects, and the failure screens.
+
+**Decide later:** several foods on the scale at once, such as a second food placed on top of the first. Phase 1 is tested with one food at a time.
+
 ### Decisions for step 2
 
 | # | Decision | Status | Final |
 |---|---|---|---|
-| D14 | Device scope and build order | **Decided** (2026-12-15) | The two lists above. Core first (including the Run button), then tare, failure messages and the plain scale, then QR setup. |
+| D14 | Device scope and build order | **Decided** (2026-12-15, tare moved to phase 1 on 2026-12-16) | The two lists above. Phase 1: the core, including tare and Run. Phase 2: failure messages and the plain scale. Phase 3: QR setup. |
+| D15 | Phase 1 screens | **Decided** (2026-12-16) | The five screens above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
 
 ---
 
