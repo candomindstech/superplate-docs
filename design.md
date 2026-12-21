@@ -1,7 +1,7 @@
 # Superplate.io — Design
 
 **Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope, phase 1 screens and hardware tests. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-21
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
@@ -269,21 +269,23 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 
 ### Hardware tests (before the firmware)
 
-Each part is checked with a small throwaway script (`superplate-firmware/spike/`) before the real firmware is written. The final pin map goes here after test 5.
+Each part is checked with a small throwaway script (`superplate-firmware/spike/`) before the real firmware is written. The final pin map goes here after the last test.
 
 | # | Test | Status |
 |---|---|---|
 | 1 | Board + camera | ✅ Passed 2026-12-17 |
 | 2 | Light ring + camera | ✅ Ring passed 2026-12-18. Photos with the ring move to camera tuning. |
 | 3 | Touch buttons (Run, Tare) | ✅ Passed 2026-12-18: one line per touch, none while idle |
-| 4 | Scale (HX711 + load cell) | To do: needs soldering |
-| 5 | Everything together | To do |
+| 4 | Scale (HX711 + load cell) | ⏸ Partly passed 2026-12-21: reads and holds steady. Accuracy check parked until the load cell is screwed down. |
+| 5 | Camera tuning: light, focus, exposure, colour, orientation | Next |
+| 6 | Everything together | To do |
 
 **Notes (from 2026-12-17)**
 - **Board:** 8 MB PSRAM, OV5640 camera and Wi-Fi (−52 dBm) all work. The board underlines its 14 camera pins, which leaves exactly 10 free pins for the display, scale, buttons and ring.
-- **Photos are not good enough yet:** dark, soft, green and pink edges, mirrored. A phone photo of the same food got a better answer from the AI. Recognition accuracy (Q1) depends on this, so the camera gets its own tuning step after test 5: light, focus, exposure, colour and orientation. The AI tests on device photos (decision log 2026-12-04, round 2) wait for it.
+- **Photos are not good enough yet:** dark, soft, green and pink edges, mirrored. A phone photo of the same food got a better answer from the AI. Recognition accuracy (Q1) depends on this, so the camera gets its own tuning step (test 5). The AI tests on device photos (decision log 2026-12-04, round 2) wait for it.
 - **Light ring:** on the board's 5V pin, driven by GPIO 40's 3.3 V signal, it is bright and steady with no flicker (2026-12-18), so no level shifter is needed. A first try on 3.3 V at low brightness removed the green edges but barely brightened the photo. Photos with the ring need the camera held above the plate, so they wait for camera tuning.
 - **Buttons:** the Tare module (HTTM) switches on/off with each touch instead of only while touched. The code counts every change as a press, so the part stays.
+- **Scale (2026-12-21):** the HX711 runs on 3.3 V (VIN and VIO). With DATA and SCK swapped it read a constant −1; wired right, a 9 g object read 9.5–9.9 g, varying about 0.5 g within a second. The load cell was only held on a desk edge under books (no screws or plates yet). Still to do once it is mounted: calibrate with about 500 g (9 g is too light: a small error grows with every gram), compare 100 g and 1 kg with the kitchen scale, and check it returns to 0 g.
 - **Weight reference:** no 500 g reference weight yet. The tests compare with a kitchen scale, which has its own ±1 g error, so they can't fully prove ±1 g (Q3).
 
 ### Decisions for step 2
