@@ -277,7 +277,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 | 2 | Light ring + camera | ✅ Ring passed 2026-12-18. Photos with the ring move to camera tuning. |
 | 3 | Touch buttons (Run, Tare) | ✅ Passed 2026-12-18: one line per touch, none while idle |
 | 4 | Scale (HX711 + load cell) | ⏸ Partly passed 2026-12-21: reads and holds steady. Accuracy check parked until the load cell is screwed down. |
-| 5 | Camera tuning: light, focus, exposure, colour, orientation | Next |
+| 5 | Camera tuning: light, focus, exposure, colour, orientation | In progress: AI named 2 of 3 foods right from device photos (2026-12-22). Sharpness is next. |
 | 6 | Everything together | To do |
 
 **Notes (from 2026-12-17)**
@@ -286,6 +286,16 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 - **Light ring:** on the board's 5V pin, driven by GPIO 40's 3.3 V signal, it is bright and steady with no flicker (2026-12-18), so no level shifter is needed. A first try on 3.3 V at low brightness removed the green edges but barely brightened the photo. Photos with the ring need the camera held above the plate, so they wait for camera tuning.
 - **Buttons:** the Tare module (HTTM) switches on/off with each touch instead of only while touched. The code counts every change as a press, so the part stays.
 - **Scale (2026-12-21):** the HX711 runs on 3.3 V (VIN and VIO). With DATA and SCK swapped it read a constant −1; wired right, a 9 g object read 9.5–9.9 g, varying about 0.5 g within a second. The load cell was only held on a desk edge under books (no screws or plates yet). Still to do once it is mounted: calibrate with about 500 g (9 g is too light: a small error grows with every gram), compare 100 g and 1 kg with the kitchen scale, and check it returns to 0 g.
+- **Camera tuning (2026-12-21):** board only, held by hand at about 30 cm, with a settings page (`test5_camera_tuning.cpp`).
+  - **Grain comes from too little light.** The exposure was already at its limit (about 980 at this frame rate), so in a normal room the camera raised the gain to about x7, and gain is what adds grain. With good room light (window and tube light) and low gain, the photo was the cleanest so far.
+  - **Camera driver bug:** `set_gainceiling()` in the esp32-camera driver writes its menu number (0–6) straight into the OV5640's gain-limit register (0x3A18/0x3A19, in 1/16 steps), which caps the gain near x0.4. Every photo taken after the first settings change had that cap, so the gain-limit comparisons up to now are not valid. The tuning page now writes the register directly. The firmware must not call `set_gainceiling()` on this camera.
+  - **Light ring works:** in a dark room with the same camera settings, a packet at 15–20 cm was invisible with the ring off and readable at brightness 120. Light weakens quickly with distance, so it helps less at 30 cm.
+  - **Orientation:** still mirrored on 2026-12-22 (packet text reads backwards). The final setting depends on how the camera is mounted.
+  - **A pink haze stays on the same edge of the frame** however the camera is turned, so it comes from the camera module (cause not known yet), not the room.
+- **AI check, device photo vs phone photo (2026-12-22):** same height and light, camera on a stand.
+  - Cake box and biscuit packet: right name from both cameras, calories within 3%. Both have the name printed on them, so the AI may have read it.
+  - Cheese puffs in a clear bag (no name visible): the phone photo was right (389 kcal); the device photo gave "tater tots" (151 kcal). It was softer and redder than the phone photo.
+  - The light was the same, so the gap comes from the camera. Next: find the distance where it is sharp (the camera driver has no focus control), then fix the colour, then repeat with foods that have no name on them.
 - **Weight reference:** no 500 g reference weight yet. The tests compare with a kitchen scale, which has its own ±1 g error, so they can't fully prove ±1 g (Q3).
 
 ### Decisions for step 2
