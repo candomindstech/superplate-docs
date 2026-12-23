@@ -1,12 +1,12 @@
 # Superplate.io — Design
 
-**Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope, phase 1 screens and hardware tests. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
+**Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope, screens, errors and hardware tests. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
 **Last updated:** 2026-12-23
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
 1. **Architecture** ✅ done
-2. Device design (scope, screens, errors, parts and wiring): scope and phase 1 screens done, hardware tests in progress, see section 2 below
+2. Device design (scope, screens, errors, parts and wiring): scope, screens and errors done, hardware tests in progress, see section 2 below
 3. Data design (MongoDB collections): started early, see section 3 below
 4. API design (OpenAPI spec): started early, see section 4 below
 5. Website and email screens
@@ -70,7 +70,7 @@ Hops most likely to break: **#2** (slow home Wi-Fi), **#3** (AI slow or down), *
 
 1. **Gemini fails or takes over 5 s** → ask Claude Haiku once, with the same prompt (name + macros per 100 g). This case can reach ~10 s (5 s + Haiku), well past the 4 s target (Q2). Accepted for now: accuracy matters more than speed (decision 2026-12-09). Was 2.5 s, which failed too many dev-page tests. Haiku's macro estimates are not tested yet (to do).
 2. **Both fail, or the AI says "unknown"** → log "Unknown" with the weight (req 6). The user names it on the website.
-3. **No Wi-Fi** → plain scale; Run shows "No Wi-Fi" (req 7, Q5).
+3. **No Wi-Fi** → plain scale: weighing and Tare keep working, and the screen says "No Wi-Fi: weighing only" (req 7, Q5).
 4. **Photos** are kept in memory only and never written to disk or storage (Q6).
 
 ### Setup (detail in step 2)
@@ -154,9 +154,9 @@ The AI names the food freely and gives its macros **per 100 g, as eaten**. The s
 
 ---
 
-## 2. Device (started: scope and phase 1 screens)
+## 2. Device (started: scope and screens)
 
-What the device does and does not do in the MVP, and what the user sees. Errors, parts and wiring come next, inside this boundary.
+What the device does and does not do in the MVP, and what the user sees. Parts and wiring come next, inside this boundary.
 
 ### The device SHOULD
 
@@ -190,19 +190,104 @@ Built in this order. Each phase works before the next one starts.
 
 **Rule for new ideas:** if items 1–9 work without it, it goes under "Not in the MVP" in [`requirements.md`](requirements.md) and is not built now.
 
-### Screens: phase 1
+### Screens
 
-The sketches show what is on each screen, not the final layout, fonts or colours.
+Eleven screens: 1–6 are the normal path, 7–11 are failures. The sketches show what is on each screen, not the final layout, fonts or colours. For the look we aim for, see [the screen pictures](images/device-screens.svg).
+
+**Every way in and out** (green = normal, amber = the user needs to do something, red = connection or server problem):
+
+```mermaid
+flowchart TD
+  S1(["Starting<br/>screen 1"]) ==> S2["Idle<br/>screen 2"]
+  S2 ==>|"food placed"| S3["Weighing<br/>screen 3"]
+  S3 ==>|"Run"| S5["Recognizing<br/>screen 5"]
+  S5 ==>|"food named"| S6["Result<br/>screen 6"]
+  S6 -->|"new food"| S3
+  S3 -->|"Tare"| S4["Tare done<br/>screen 4"]
+  S4 -->|"about 1 s"| S2
+  S2 -.->|"Run, no food"| S7["Place food first<br/>screen 7"]
+  S7 -.->|"food placed"| S3
+  S3 -.->|"over 3 kg in total"| S8["Too heavy<br/>screen 8"]
+  S8 -.->|"food removed"| S3
+  S3 -.->|"Wi-Fi drops"| S9["No Wi-Fi<br/>screen 9"]
+  S9 -.->|"Wi-Fi back"| S3
+  S5 -.->|"AI can't name it"| S11["Unknown food<br/>screen 11"]
+  S11 -.->|"new food"| S3
+  S5 -.->|"error or no answer"| S10["Something went wrong<br/>screen 10"]
+  S10 -.->|"Run"| S5
+  classDef happy fill:#9FE1CB,stroke:#0F6E56,stroke-width:2px,color:#04342C
+  classDef warn fill:#FAC775,stroke:#854F0B,color:#412402
+  classDef fail fill:#F7C1C1,stroke:#A32D2D,color:#501313
+  class S1,S2,S3,S4,S5,S6 happy
+  class S7,S8,S11 warn
+  class S9,S10 fail
+```
+
+**The same screens step by step:** the normal screen first, then the other versions of that moment.
+
+```mermaid
+flowchart TD
+  subgraph A["Step A: Power on"]
+    direction LR
+    S1["<b>Starting...</b><br/><br/>screen 1"]
+  end
+  subgraph B["Step B: Nothing on the scale"]
+    direction LR
+    S2["<b>0 g</b><br/>Ready<br/><br/>screen 2"]
+    S7["<b>0 g</b><br/>Place food first<br/><br/>screen 7"]
+    S2 -->|"Run pressed"| S7
+  end
+  subgraph C["Step C: Food on the scale"]
+    direction LR
+    S3["<b>180 g</b><br/>Press Run to scan<br/>Press Tare to reset weight<br/><br/>screen 3"]
+    S4["<b>0 g</b><br/>Weight reset done<br/><br/>screen 4"]
+    S9["<b>180 g</b><br/>No Wi-Fi: weighing only<br/>Press Tare to reset weight<br/><br/>screen 9"]
+    S8["<b>Too heavy</b><br/>Remove some food<br/>Maximum 3 kg with the plate<br/><br/>screen 8"]
+    S3 -->|"Tare pressed"| S4
+    S3 -->|"Wi-Fi drops"| S9
+    S3 -->|"over 3 kg in total"| S8
+  end
+  subgraph D["Step D: Waiting for the server"]
+    direction LR
+    S5["<b>180 g</b><br/>Recognizing...<br/><br/>screen 5"]
+  end
+  subgraph E["Step E: The answer"]
+    direction LR
+    S6["Dal, 180 g<br/><b>189 kcal</b><br/>Protein 10.8 g<br/>Carbs 26.1 g<br/>Fat 5.4 g<br/><br/>screen 6"]
+    S11["<b>Unknown food</b><br/>180 g<br/>Weight saved<br/>Name it on the website<br/><br/>screen 11"]
+    S10["<b>Something went wrong</b><br/>Press Run to try again<br/><br/>screen 10"]
+    S6 ~~~ S11
+    S6 ~~~ S10
+  end
+  A ==>|"ready"| B
+  B ==>|"food placed"| C
+  C ==>|"Run pressed"| D
+  D ==>|"server answers, or 15 s pass"| E
+  classDef happy fill:#11171B,stroke:#5DCAA5,stroke-width:3px,color:#F4F6F7
+  classDef warn fill:#11171B,stroke:#FAC775,stroke-width:2px,stroke-dasharray:6 4,color:#FAC775
+  classDef fail fill:#11171B,stroke:#F09595,stroke-width:2px,stroke-dasharray:6 4,color:#F09595
+  class S1,S2,S3,S4,S5,S6 happy
+  class S7,S8,S11 warn
+  class S9,S10 fail
+```
+
+**Wi-Fi icon:** always in the top right corner, crossed out while Wi-Fi is down. It never covers the weight.
+
+#### Normal path
+
+**1. Starting:** power-on, while Wi-Fi connects (phase 2).
 
 ```
-0 Idle ──food placed──► 1 Weighing ──Run──► 2 Recognizing ──answer──► 3 Result
-  ▲                       │     ▲                                        │
-  │                     Tare    └───────────new food placed──────────────┘
-  │                       ▼
-  └────about 1 s──── 1a Tare done
+┌────────────────────────────┐
+│                            │
+│                            │
+│        Starting...         │
+│                            │
+│                            │
+└────────────────────────────┘
 ```
 
-**0. Idle:** nothing on the scale.
+**2. Idle:** nothing on the scale.
 
 ```
 ┌────────────────────────────┐
@@ -214,7 +299,7 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 └────────────────────────────┘
 ```
 
-**1. Weighing:** something is on the scale. The weight updates live.
+**3. Weighing:** something is on the scale. The weight updates live.
 
 ```
 ┌────────────────────────────┐
@@ -226,7 +311,7 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 └────────────────────────────┘
 ```
 
-**1a. Tare done:** Tare was pressed. Shows for about 1 second, then Idle.
+**4. Tare done:** Tare was pressed. Shows for about 1 second, then Idle.
 
 ```
 ┌────────────────────────────┐
@@ -238,7 +323,7 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 └────────────────────────────┘
 ```
 
-**2. Recognizing:** Run was pressed. The device waits for the weight to settle, locks it, takes the photo and sends both. More Run presses are ignored.
+**5. Recognizing:** Run was pressed. The device waits for the weight to settle, locks it, takes the photo and sends both. More Run presses are ignored. If the weight has not settled after 3 seconds, it goes back to Weighing.
 
 ```
 ┌────────────────────────────┐
@@ -250,7 +335,7 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 └────────────────────────────┘
 ```
 
-**3. Result:** what the server answered. A long food name can use two lines. It stays until new food is placed, never on a timer, so the user can lift the plate and still read it.
+**6. Result:** what the server answered. A long food name can use two lines. It stays until new food is placed, never on a timer, so the user can lift the plate and still read it.
 
 ```
 ┌────────────────────────────┐
@@ -263,7 +348,86 @@ The sketches show what is on each screen, not the final layout, fonts or colours
 └────────────────────────────┘
 ```
 
-**Left for phase 2:** a `Starting...` screen at power-on while Wi-Fi connects, and the failure screens.
+#### Failures (phase 2)
+
+Only the obvious cases. None of these screens uses a timer.
+
+**7. Place food first:** Run was pressed with nothing on the scale. Goes away when food is placed.
+
+```
+┌────────────────────────────┐
+│                            │
+│            0 g             │
+│                            │
+│      Place food first      │
+│                            │
+└────────────────────────────┘
+```
+
+**8. Too heavy:** `tared weight + weight on screen > 3000 g`. The load cell feels both, so a 100 g plate leaves 2,900 g for food. Run does nothing here. Goes away when the total drops to 3 kg or less.
+
+```
+┌────────────────────────────┐
+│         Too heavy          │
+│                            │
+│      Remove some food      │
+│Maximum 3 kg with the plate │
+│                            │
+└────────────────────────────┘
+```
+
+**9. No Wi-Fi:** the Weighing screen with the icon crossed out and a different hint. Weighing and Tare keep working; Run does nothing. Goes away when Wi-Fi is back.
+
+```
+┌────────────────────────────┐
+│                            │
+│           180 g            │
+│                            │
+│  No Wi-Fi: weighing only   │
+│ Press Tare to reset weight │
+└────────────────────────────┘
+```
+
+**10. Something went wrong:** the server answered with an error, or not within 15 seconds. Goes away when Run is pressed again or the food changes.
+
+```
+┌────────────────────────────┐
+│                            │
+│    Something went wrong    │
+│                            │
+│   Press Run to try again   │
+│                            │
+└────────────────────────────┘
+```
+
+**11. Unknown food:** the AI could not name the food. The weight is already saved. Goes away when new food is placed.
+
+```
+┌────────────────────────────┐
+│        Unknown food        │
+│                            │
+│           180 g            │
+│        Weight saved        │
+│   Name it on the website   │
+└────────────────────────────┘
+```
+
+**Which API answer shows which screen** ([`openapi.yaml`](openapi.yaml)):
+
+| Server answer | Screen |
+|---|---|
+| `201`, `status: food` | 6. Result |
+| `201`, `status: unknown` | 11. Unknown food |
+| `400`, `401`, `413`, `500` | 10. Something went wrong |
+| No answer within 15 seconds | 10. Something went wrong |
+
+The user can't fix any of the four errors, so they share one screen. The serial log shows the exact error.
+
+**Accepted for the MVP:** if a scan is saved but its answer gets lost, trying again logs the food twice. The user can delete the extra entry on the website.
+
+**Later (polish):** moving dots after "Recognizing". No progress bar: real progress would need API changes, and a fake one misleads.
+
+**To check once the platform is built:** its own weight also uses up part of the load cell's 3 kg.
 
 **Decide later:** several foods on the scale at once, such as a second food placed on top of the first. Phase 1 is tested with one food at a time.
 
@@ -304,8 +468,9 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 | # | Decision | Status | Final |
 |---|---|---|---|
 | D14 | Device scope and build order | **Decided** (2026-12-15, tare moved to phase 1 on 2026-12-16) | The two lists above. Phase 1: the core, including tare and Run. Phase 2: failure messages and the plain scale. Phase 3: QR setup. |
-| D15 | Phase 1 screens | **Decided** (2026-12-16) | The five screens above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
+| D15 | Phase 1 screens | **Decided** (2026-12-16) | Screens 2–6 above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
 | D16 | Camera on its own board | **Decided** (2026-12-23) | An ESP32-CAM takes the photo and sends it to the ESP32-S3 over wires. Its Wi-Fi and Bluetooth stay off. The ESP32-S3 stays the main board: scale, display, buttons and all contact with the server. |
+| D17 | Failure screens | **Decided** (2026-12-23) | Screens 7–11 above, only the obvious cases. Wi-Fi status is an icon that is always visible, so losing Wi-Fi never blocks weighing. Every server error shares one screen. |
 
 ---
 
