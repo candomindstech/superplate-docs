@@ -1,7 +1,7 @@
 # Superplate.io — Design
 
 **Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope, phase 1 screens and hardware tests. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-23
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
@@ -20,7 +20,7 @@ Design phase steps:
 ```
  ┌──────────── DEVICE (ESP32-S3) ─────────────┐
  │ Load cell + HX711 → weight                 │
- │ OV5640 camera     → photo (JPEG, 800×600)  │
+ │ ESP32-CAM (wired) → photo (JPEG, 800×600)  │
  │ 2" display, Tare + Run touch buttons       │
  │ LED ring (even light)                      │
  └───────────────┬────────────────────────────┘
@@ -277,7 +277,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 | 2 | Light ring + camera | ✅ Ring passed 2026-12-18. Photos with the ring move to camera tuning. |
 | 3 | Touch buttons (Run, Tare) | ✅ Passed 2026-12-18: one line per touch, none while idle |
 | 4 | Scale (HX711 + load cell) | ⏸ Partly passed 2026-12-21: reads and holds steady. Accuracy check parked until the load cell is screwed down. |
-| 5 | Camera tuning: light, focus, exposure, colour, orientation | In progress: AI named 2 of 3 foods right from device photos (2026-12-22). Sharpness is next. |
+| 5 | Camera tuning: light, focus, exposure, colour, orientation | ⏸ Paused 2026-12-23 until the new camera arrives. The first camera got 2 of 3 foods right. |
 | 6 | Everything together | To do |
 
 **Notes (from 2026-12-17)**
@@ -296,6 +296,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
   - Cake box and biscuit packet: right name from both cameras, calories within 3%. Both have the name printed on them, so the AI may have read it.
   - Cheese puffs in a clear bag (no name visible): the phone photo was right (389 kcal); the device photo gave "tater tots" (151 kcal). It was softer and redder than the phone photo.
   - The light was the same, so the gap comes from the camera. Next: find the distance where it is sharp (the camera driver has no focus control), then fix the colour, then repeat with foods that have no name on them.
+- **Camera change (2026-12-23):** the camera must sit away from the main board, and the first one is tied to it by a short ribbon. An ESP32-CAM with a programmer board is ordered and replaces it. Test 5 restarts on that camera (OV3660, 3 MP). Its pixels are the same size as the OV5640's (1.4 µm), so don't expect better low-light photos from the sensor alone. Still to test: sending a photo over the wires (D16).
 - **Weight reference:** no 500 g reference weight yet. The tests compare with a kitchen scale, which has its own ±1 g error, so they can't fully prove ±1 g (Q3).
 
 ### Decisions for step 2
@@ -304,6 +305,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 |---|---|---|---|
 | D14 | Device scope and build order | **Decided** (2026-12-15, tare moved to phase 1 on 2026-12-16) | The two lists above. Phase 1: the core, including tare and Run. Phase 2: failure messages and the plain scale. Phase 3: QR setup. |
 | D15 | Phase 1 screens | **Decided** (2026-12-16) | The five screens above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
+| D16 | Camera on its own board | **Decided** (2026-12-23) | An ESP32-CAM takes the photo and sends it to the ESP32-S3 over wires. Its Wi-Fi and Bluetooth stay off. The ESP32-S3 stays the main board: scale, display, buttons and all contact with the server. |
 
 ---
 

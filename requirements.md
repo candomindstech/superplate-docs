@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-23
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -139,3 +139,4 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-14 | API field names are camelCase (the request field `weight_g` becomes `weightG`); error codes stay snake_case values. `POST /v1/scans` answers `201` with a flat body: status, food name, weight and macros (design D13). | One naming style across API, code and database, chosen before any firmware sends requests. The body holds exactly what the device shows (req 4); a `2xx` always means the scan was saved. |
 | 2026-12-15 | Device scope for the MVP, and its build order: core first (weigh, Run button, photo, send, read the response, show), then tare, failure messages and the plain scale, then QR setup (design D14) | A clear boundary stops new ideas from growing the MVP. The core is the reason the device exists; setup only matters once it works. |
 | 2026-12-16 | Tare moves into phase 1, the core. Phase 1 has five screens: Idle, Weighing, Tare done, Recognizing, Result. The result stays until new food is placed (design D14, D15) | Without tare, the plate's weight counts as food. A timer could clear the result before the user has read it. |
+| 2026-12-23 | The camera moves to its own board: an ESP32-CAM (OV3660), wired to the ESP32-S3, with its Wi-Fi and Bluetooth off (design D16) | The camera sits above the plate, but the first camera's ribbon is too short to reach there from the main board. |
