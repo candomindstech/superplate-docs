@@ -471,7 +471,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 | D15 | Phase 1 screens | **Decided** (2026-12-16) | Screens 2–6 above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
 | D16 | Camera on its own board | **Decided** (2026-12-23) | An ESP32-CAM takes the photo and sends it to the ESP32-S3 over wires. Its Wi-Fi and Bluetooth stay off. The ESP32-S3 stays the main board: scale, display, buttons and all contact with the server. |
 | D17 | Failure screens | **Decided** (2026-12-23) | Screens 7–11 above, only the obvious cases. Wi-Fi status is an icon that is always visible, so losing Wi-Fi never blocks weighing. Every server error shares one screen. |
-| D18 | Firmware tools and structure | **Decided** (2026-12-24) | C++ with Arduino, built, flashed and tested with PlatformIO. One folder per part (scale, input, display, camera, network), connected only by `main.cpp`. One state machine decides the screen. Each pin is written in one file. Each part gets its own test, and one command runs them all. The folders, working rules and progress are in `superplate-firmware`: `README.md` and `CHECKLIST.md`. |
+| D18 | Firmware tools and structure | **Decided** (2026-12-24) | C++ with Arduino, built, flashed and tested with PlatformIO. One folder per part (scale, input, display, camera, network), connected only by `main.cpp`. One state machine decides the screen. Each pin is written in one file. Each part gets its own test, and one command runs them all. The folders and working rules are in the `superplate-firmware` README. |
 
 ---
 

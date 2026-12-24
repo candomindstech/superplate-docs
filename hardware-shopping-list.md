@@ -50,7 +50,7 @@ Checked on robocraze.com on 2026-12-01. All in stock, prices include GST.
 
 ---
 
-## Skip if you already have them (likely, from Mausam Robu)
+## Skip if you already have them (likely, from the previous IoT project)
 
 | Part | Price |
 |---|---|
