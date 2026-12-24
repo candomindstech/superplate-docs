@@ -1,7 +1,7 @@
 # Superplate.io — Design
 
 **Status:** step 1 of 5 (architecture) done. Step 2 (device) started: scope, screens, errors and hardware tests. Steps 3 (data) and 4 (API) started early, one piece at a time, for `POST /v1/scans`.
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **Inputs:** [`requirements.md`](requirements.md) (features 1–19, quality Q1–Q6), [`recognition-research.md`](recognition-research.md) (spike results), [`hardware-shopping-list.md`](hardware-shopping-list.md)
 
 Design phase steps:
@@ -146,7 +146,7 @@ The AI names the food freely and gives its macros **per 100 g, as eaten**. The s
 | D1 | Where the server runs | **Decided** | A VPS we set up, in an India region. We own HTTPS (Let's Encrypt), database backups, OS updates, restart on crash and monitoring. The daily email job runs on the same VPS. |
 | D2 | Database | **Decided** | MongoDB, self-hosted on the VPS. Speed is the same as Postgres for our load (~1–5 ms per write vs ~1,400 ms for the AI), and the team already runs it. Rules: a Mongoose schema for every collection; index the log on `userId` + `date`; one document per log entry (no ever-growing arrays). No plan to migrate later. |
 | D3 | Website login | **Decided** | No password, no magic link: a 6-digit code by email. Works in the iOS PWA, on any device, and email scanners can't use it up. Code valid 10 min, single use, locks after 5 wrong tries; "send code" is rate limited; the code is in the email subject. Login lasts ~90 days. |
-| D4 | Backend language | **Decided** | TypeScript (Node.js), the same as Mausam Robu. Python only for one-off offline data scripts. |
+| D4 | Backend language | **Decided** | TypeScript (Node.js). Python only for one-off offline data scripts. |
 | D5 | Photo storage | **Decided** | None. The photo is deleted after recognition (Q6). |
 | D6 | Food table | **Replaced** (2026-12-12) | No food table: the AI names the food and estimates its macros per 100 g (see "Food names and macros"). Was `foods.csv` in the server code. Log entries copy the food name and macros. |
 | D7 | Device auth | **Decided** | Factory secret + device token, as described above. |
@@ -471,6 +471,7 @@ Each part is checked with a small throwaway script (`superplate-firmware/spike/`
 | D15 | Phase 1 screens | **Decided** (2026-12-16) | Screens 2–6 above. The weight must settle before it is locked and sent. The result stays until new food is placed. |
 | D16 | Camera on its own board | **Decided** (2026-12-23) | An ESP32-CAM takes the photo and sends it to the ESP32-S3 over wires. Its Wi-Fi and Bluetooth stay off. The ESP32-S3 stays the main board: scale, display, buttons and all contact with the server. |
 | D17 | Failure screens | **Decided** (2026-12-23) | Screens 7–11 above, only the obvious cases. Wi-Fi status is an icon that is always visible, so losing Wi-Fi never blocks weighing. Every server error shares one screen. |
+| D18 | Firmware tools and structure | **Decided** (2026-12-24) | C++ with Arduino, built, flashed and tested with PlatformIO. One folder per part (scale, input, display, camera, network), connected only by `main.cpp`. One state machine decides the screen. Each pin is written in one file. Each part gets its own test, and one command runs them all. The folders, working rules and progress are in `superplate-firmware`: `README.md` and `CHECKLIST.md`. |
 
 ---
 

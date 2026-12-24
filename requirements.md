@@ -1,7 +1,7 @@
 # Food Macro Tracking System — Requirements
 
 **Status:** MVP requirements, draft
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 This is a living document. Update it whenever a decision changes, and add a line to the Decision log.
 
@@ -123,7 +123,7 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-04 | Recognition model: Gemini 3.5 Flash-Lite (main), Claude Haiku 5.5 (backup) | Spike round 1: Flash-Lite 94% correct at 1.37 s typical; Haiku 88% at 1.20 s. See `recognition-research.md`. Round 2 on device photos still to confirm. |
 | 2026-12-05 | Server runs on our own VPS (India region) | Team choice over Google Cloud Run. We own HTTPS, backups and updates. |
 | 2026-12-05 | Database: MongoDB (self-hosted on the VPS) | Same speed as Postgres at our size; the team already runs and backs it up. Schemas + indexes enforced. No later migration planned. |
-| 2026-12-05 | Backend in TypeScript (Node.js) | Team knows it from Mausam Robu; one language for website and server. Python only for offline data scripts. |
+| 2026-12-05 | Backend in TypeScript (Node.js) | Team knows it from previous IoT project; one language for website and server. Python only for offline data scripts. |
 | 2026-12-05 | Website login without a password: 6-digit code by email (no magic link) | Email is already collected at setup. A code works inside the installed iOS PWA and on any device, can't be used up by email scanners, and keeps one login path. |
 | 2026-12-05 | Food table is a file in the server code (`foods.csv`), loaded into memory | Reviewed and versioned in git; log entries keep their own copy of macros |
 | 2026-12-05 | Only real units can use the server (req 19): a factory secret flashed into each unit, exchanged for a device token at setup | Stops anyone from calling the API and spending AI credits |
@@ -141,3 +141,4 @@ Carried over from the first notes. Hardware is decided after the features above.
 | 2026-12-16 | Tare moves into phase 1, the core. Phase 1 has five screens: Idle, Weighing, Tare done, Recognizing, Result. The result stays until new food is placed (design D14, D15) | Without tare, the plate's weight counts as food. A timer could clear the result before the user has read it. |
 | 2026-12-23 | The camera moves to its own board: an ESP32-CAM (OV3660), wired to the ESP32-S3, with its Wi-Fi and Bluetooth off (design D16) | The camera sits above the plate, but the first camera's ribbon is too short to reach there from the main board. |
 | 2026-12-23 | Five failure screens for the MVP: no food on the scale, too heavy, no Wi-Fi, something went wrong, unknown food. A Wi-Fi icon is always visible (design D17) | Covers the failures in Q5 without designing every edge case. Wi-Fi can drop at any time, so it must not block weighing. |
+| 2026-12-24 | Firmware: PlatformIO with Arduino, one folder per part, one state machine from the start, a test for every part. Work goes in small changes, each fully reviewed before commit (design D18) | Lessons from the previous IoT project: its planned state machine was never built, because the project grew too fast to review every change. Pins were set in several files, and there were no tests. |
